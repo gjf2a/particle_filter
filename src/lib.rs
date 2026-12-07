@@ -6,6 +6,7 @@ pub mod clear_path_graph;
 pub mod irobot_create3;
 pub mod point;
 pub mod pose;
+pub mod search_iter;
 pub mod stats;
 pub mod walker;
 

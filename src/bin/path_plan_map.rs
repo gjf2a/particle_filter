@@ -24,7 +24,7 @@ fn main() -> anyhow::Result<()> {
                         cpg.is_connected()
                     );
                     print_graph_info(&cpg);
-                    match clear_path_graph::ClearPathGraph::longest_frontier_path(
+                    match clear_path_graph::ClearPathGraph::shortest_frontier_path(
                         particle.map(),
                         start,
                     ) {

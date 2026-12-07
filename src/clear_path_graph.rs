@@ -1,8 +1,11 @@
 use std::collections::{HashMap, VecDeque};
 
 use serde::{Deserialize, Serialize};
+use ordered_float::OrderedFloat;
 
-use crate::{BitGridMap, MAX_COLLISIONS, bit_grid::BitGrid, point::GridPoint};
+use crate::{BitGridMap, MAX_COLLISIONS, bit_grid::BitGrid, point::GridPoint, search_iter::PrioritySearchIter};
+
+// This data structure comes from: https://www.ieee-ras.org/ras-university/?ras_page=docs/chap3_motion_planning
 
 #[derive(Serialize, Deserialize)]
 pub struct ClearPathGraph {
@@ -55,42 +58,22 @@ impl ClearPathGraph {
         })
     }
 
-    fn frontier_path<F: Fn(f64, f64) -> bool>(
-        map: &BitGridMap,
-        current: GridPoint,
-        prefer_first_distance: F,
-    ) -> Option<VecDeque<GridPoint>> {
-        if let Some(cpg) = Self::corner_current_frontier_graph(map, current) {
-            let paths = ShortestPaths::new(&cpg);
-            let frontier = map.open_frontier_spaces();
-            let mut best = None;
-            for candidate in frontier.iter() {
-                if let Some(distance) = paths.distance_between(&current, &candidate) {
-                    if best.map_or(true, |(best_distance, _)| {
-                        prefer_first_distance(distance, best_distance)
-                    }) {
-                        best = Some((distance, candidate));
-                    }
-                }
-            }
-            best.map(|(_, frontier)| paths.path_between(&current, &frontier))
-        } else {
-            None
-        }
-    }
-
     pub fn shortest_frontier_path(
         map: &BitGridMap,
         current: GridPoint,
     ) -> Option<VecDeque<GridPoint>> {
-        Self::frontier_path(map, current, |a, b| a < b)
-    }
-
-    pub fn longest_frontier_path(
-        map: &BitGridMap,
-        current: GridPoint,
-    ) -> Option<VecDeque<GridPoint>> {
-        Self::frontier_path(map, current, |a, b| a > b)
+        if let Some(cpg) = Self::corner_current_frontier_graph(map, current) {
+            let mut searcher = PrioritySearchIter::dijkstra(current, |s| {
+                if let Some(distances) = cpg.distances.get(&s) {
+                    distances.iter().map(|(p, c)| (*p, OrderedFloat(*c))).collect()
+                } else {
+                    vec![]
+                }
+            });
+            searcher.by_ref().find(|p| map.all_frontier_spaces().contains(p)).map(|p| searcher.path_back_from(&p))
+        } else {
+            None
+        }
     }
 
     fn make_graph(map: &BitGridMap, vertices: Vec<GridPoint>) -> Self {
@@ -144,69 +127,6 @@ fn find_clear_current(map: &BitGridMap, current: GridPoint) -> Option<GridPoint>
         Some(current)
     } else {
         None
-    }
-}
-
-pub struct ShortestPaths {
-    distances: HashMap<GridPoint, HashMap<GridPoint, f64>>,
-    predecessors: HashMap<GridPoint, HashMap<GridPoint, GridPoint>>,
-}
-
-impl ShortestPaths {
-    pub fn new(graph: &ClearPathGraph) -> Self {
-        // This implementation of the Floyd-Warshall algorithm is derived from Chapter 22 of:
-        // https://books.goalkicker.com/AlgorithmsBook/
-        assert!(graph.is_connected());
-        let mut distances = HashMap::new();
-        let mut predecessors = HashMap::new();
-        for n1 in graph.vertices() {
-            set_from_to(&mut distances, n1, n1, 0.0);
-            set_from_to(&mut predecessors, n1, n1, *n1);
-            for (n2, cost) in graph.edges_from(n1) {
-                set_from_to(&mut distances, n1, n2, *cost);
-                set_from_to(&mut predecessors, n1, n2, *n1);
-            }
-        }
-        for k in graph.vertices() {
-            for i in graph.vertices() {
-                for j in graph.vertices() {
-                    if let Some(i2k) = distances.get(&i).unwrap().get(&k) {
-                        if let Some(k2j) = distances.get(&k).unwrap().get(&j) {
-                            let alt_i2j = i2k + k2j;
-                            if distances
-                                .get(&i)
-                                .unwrap()
-                                .get(&j)
-                                .map_or(true, |i2j| *i2j > alt_i2j)
-                            {
-                                set_from_to(&mut distances, &i, &j, alt_i2j);
-                                let k_pred =
-                                    predecessors.get(&k).unwrap().get(&j).copied().unwrap();
-                                set_from_to(&mut predecessors, &i, &j, k_pred);
-                            }
-                        }
-                    }
-                }
-            }
-        }
-        Self {
-            distances,
-            predecessors,
-        }
-    }
-
-    pub fn distance_between(&self, p1: &GridPoint, p2: &GridPoint) -> Option<f64> {
-        self.distances.get(p1).and_then(|ds| ds.get(p2)).copied()
-    }
-
-    pub fn path_between(&self, p1: &GridPoint, p2: &GridPoint) -> VecDeque<GridPoint> {
-        let mut result = VecDeque::new();
-        let p1_preds = self.predecessors.get(&p1).unwrap();
-        result.push_front(*p2);
-        while &result[0] != p1 {
-            result.push_front(p1_preds.get(&result[0]).copied().unwrap())
-        }
-        result
     }
 }
 
