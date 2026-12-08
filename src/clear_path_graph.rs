@@ -1,9 +1,12 @@
 use std::collections::{HashMap, VecDeque};
 
-use serde::{Deserialize, Serialize};
 use ordered_float::OrderedFloat;
+use serde::{Deserialize, Serialize};
 
-use crate::{BitGridMap, MAX_COLLISIONS, bit_grid::BitGrid, point::GridPoint, search_iter::PrioritySearchIter};
+use crate::{
+    BitGridMap, MAX_COLLISIONS, bit_grid::BitGrid, point::GridPoint,
+    search_iter::PrioritySearchIter,
+};
 
 // This data structure comes from: https://www.ieee-ras.org/ras-university/?ras_page=docs/chap3_motion_planning
 
@@ -65,12 +68,18 @@ impl ClearPathGraph {
         if let Some(cpg) = Self::corner_current_frontier_graph(map, current) {
             let mut searcher = PrioritySearchIter::dijkstra(current, |s| {
                 if let Some(distances) = cpg.distances.get(&s) {
-                    distances.iter().map(|(p, c)| (*p, OrderedFloat(*c))).collect()
+                    distances
+                        .iter()
+                        .map(|(p, c)| (*p, OrderedFloat(*c)))
+                        .collect()
                 } else {
                     vec![]
                 }
             });
-            searcher.by_ref().find(|p| map.all_frontier_spaces().contains(p)).map(|p| searcher.path_back_from(&p))
+            searcher
+                .by_ref()
+                .find(|p| map.all_frontier_spaces().contains(p))
+                .map(|p| searcher.path_back_from(&p))
         } else {
             None
         }

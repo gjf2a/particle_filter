@@ -6,7 +6,8 @@ use std::{
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    angle::{Angle, Polar, Radians, angle_distance}, point::{BoundingBox, FloatPoint},
+    angle::{Angle, Polar, Radians, angle_distance},
+    point::{BoundingBox, FloatPoint},
 };
 
 #[derive(Serialize, Deserialize, Copy, Clone, PartialEq, Debug, Default)]
@@ -25,7 +26,7 @@ impl<A: Angle + Display + Sub<Output = A>> RobotPose<A> {
         assert!(poses.len() > 0);
         let mut result = BoundingBox::new(poses[0].pos, poses[0].pos);
         for i in 1..poses.len() {
-            result.observe(&poses[i].pos); 
+            result.observe(&poses[i].pos);
         }
         result
     }

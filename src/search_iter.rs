@@ -223,7 +223,8 @@ impl<N: Estimator, T: SearchNode, S: FnMut(&T) -> Vec<(T, N)>, H: Fn(&T) -> N> I
 #[cfg(test)]
 mod tests {
     use crate::{
-        point::GridPoint, search_iter::{BfsIter, PrioritySearchIter, path_back_from},
+        point::GridPoint,
+        search_iter::{BfsIter, PrioritySearchIter, path_back_from},
     };
 
     #[test]
@@ -233,7 +234,9 @@ mod tests {
         let start = GridPoint::default();
         println!("Starting BFS");
         let mut searcher = BfsIter::new(start, |n| {
-            n.manhattan_neighbors().filter(|p| start.manhattan_distance(*p) <= max_dist).collect()
+            n.manhattan_neighbors()
+                .filter(|p| start.manhattan_distance(*p) <= max_dist)
+                .collect()
         });
         searcher.by_ref().last();
         println!("Search complete.");
@@ -253,7 +256,10 @@ mod tests {
         let start = GridPoint::default();
         println!("Starting BFS");
         let mut searcher = PrioritySearchIter::dijkstra(start, |n| {
-            n.manhattan_neighbors().filter(|p| start.manhattan_distance(*p) <= max_dist).map(|p| (p, 1)).collect()
+            n.manhattan_neighbors()
+                .filter(|p| start.manhattan_distance(*p) <= max_dist)
+                .map(|p| (p, 1))
+                .collect()
         });
         searcher.by_ref().last();
         println!("Search complete.");
