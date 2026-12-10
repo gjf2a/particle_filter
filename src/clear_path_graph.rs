@@ -13,6 +13,7 @@ use crate::{
 #[derive(Serialize, Deserialize)]
 pub struct ClearPathGraph {
     distances: HashMap<GridPoint, HashMap<GridPoint, f64>>,
+    map: BitGridMap,
 }
 
 fn set_from_to<V>(
@@ -65,24 +66,23 @@ impl ClearPathGraph {
         map: &BitGridMap,
         current: GridPoint,
     ) -> Option<VecDeque<GridPoint>> {
-        if let Some(cpg) = Self::corner_current_frontier_graph(map, current) {
-            let mut searcher = PrioritySearchIter::dijkstra(current, |s| {
-                if let Some(distances) = cpg.distances.get(&s) {
-                    distances
-                        .iter()
-                        .map(|(p, c)| (*p, OrderedFloat(*c)))
-                        .collect()
-                } else {
-                    vec![]
-                }
-            });
-            searcher
-                .by_ref()
-                .find(|p| map.all_frontier_spaces().contains(p))
-                .map(|p| searcher.path_back_from(&p))
-        } else {
-            None
-        }
+        Self::corner_current_frontier_graph(map, current)
+            .and_then(|cpg| cpg.shortest_frontier_path_from(current))
+    }
+
+    pub fn shortest_frontier_path_from(&self, current: GridPoint) -> Option<VecDeque<GridPoint>> {
+        let mut searcher = PrioritySearchIter::dijkstra(current, |s| {
+            self.distances.get(&s).map_or(vec![], |distances| {
+                distances
+                    .iter()
+                    .map(|(p, c)| (*p, OrderedFloat(*c)))
+                    .collect()
+            })
+        });
+        searcher
+            .by_ref()
+            .find(|p| self.map.all_frontier_spaces().contains(p))
+            .map(|p| searcher.path_back_from(&p))
     }
 
     fn make_graph(map: &BitGridMap, vertices: Vec<GridPoint>) -> Self {
@@ -97,7 +97,10 @@ impl ClearPathGraph {
             }
         }
         assert!(distances.len() <= vertices.len());
-        Self { distances }
+        Self {
+            distances,
+            map: map.clone(),
+        }
     }
 
     pub fn edges_from(&self, p: &GridPoint) -> impl Iterator<Item = (&GridPoint, &f64)> {
