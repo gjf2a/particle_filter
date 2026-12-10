@@ -11,9 +11,7 @@ use itertools::Itertools;
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    angle::Angle,
-    bit_grid::{ColumnMajorCoordIter, NumType, RowMajorCoordIter, span},
-    pt,
+    angle::{Angle, Radians}, bit_grid::{ColumnMajorCoordIter, NumType, RowMajorCoordIter, span}, pt,
 };
 
 pub type GridPoint = Point<i64, 2>;
@@ -118,6 +116,8 @@ impl<N: NumType, const S: usize> Point<N, S> {
             .collect()
     }
 }
+
+
 
 impl<N: NumType, const S: usize> From<N> for Point<N, S> {
     fn from(value: N) -> Self {
@@ -481,6 +481,16 @@ impl<'a, N: NumType> FromIterator<&'a Point<N, 2>> for Option<BoundingBox<N>> {
 impl GridPoint {
     pub fn line_to(&self, other: &Self) -> GridLineIterator {
         GridLineIterator::from_to(self, other)
+    }
+
+    pub fn radians_from_to(&self, other: &GridPoint) -> Radians {
+        Radians::new(((other[1] - self[1]) as f64).atan2((other[0] - self[0]) as f64))
+    }
+}
+
+impl FloatPoint {
+    pub fn radians_from_to(&self, other: &FloatPoint) -> Radians {
+        Radians::new((other[1] - self[1]).atan2(other[0] - self[0]))
     }
 }
 
@@ -888,6 +898,19 @@ mod tests {
         for (p, x) in [(2.4, 3), (5.6, 6), (6.8, 7), (100.1, 101)] {
             assert_eq!(ceil_magnitude(p), x);
             assert_eq!(ceil_magnitude(-p), -x);
+        }
+    }
+
+    #[test]
+    fn test_heading_offset() {
+        let pairs = [
+            (pt!(1, 2), pt!(3, 4), 0.7853981633974483),
+            (pt!(3, 4), pt!(1, 2), -2.356194490192345),
+            (pt!(3, 2), pt!(1, 4), 2.356194490192345),
+            (pt!(1, 4), pt!(3, 2), -0.7853981633974483)
+        ];
+        for (a, b, r) in pairs.iter() {
+            assert_float_absolute_eq!(a.radians_from_to(b).as_f64(), *r, 0.000001);
         }
     }
 
