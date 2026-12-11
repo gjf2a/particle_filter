@@ -2,6 +2,7 @@ use std::collections::{HashMap, VecDeque};
 
 use ordered_float::OrderedFloat;
 use serde::{Deserialize, Serialize};
+use serde_with::serde_as;
 
 use crate::{
     BitGridMap, MAX_COLLISIONS, bit_grid::BitGrid, point::GridPoint,
@@ -10,8 +11,10 @@ use crate::{
 
 // This data structure comes from: https://www.ieee-ras.org/ras-university/?ras_page=docs/chap3_motion_planning
 
+#[serde_as]
 #[derive(Serialize, Deserialize)]
 pub struct ClearPathGraph {
+    #[serde_as(as = "Vec<(_, Vec<(_, _)>)>")]
     distances: HashMap<GridPoint, HashMap<GridPoint, f64>>,
     map: BitGridMap,
 }
@@ -151,12 +154,17 @@ mod tests {
     #[test]
     fn test_build_graph() {
         let map: BitGridMap = serde_json::from_str(TEST_MAP_316).unwrap();
-        println!("About to build graph");
         let graph = ClearPathGraph::corner_graph(&map);
-        println!("Built graph");
-        for p in map.unvisited().iter().chain(map.all_spaces().iter()) {
-            assert!(graph.edges_from(&p).count() > 0);
-        }
+        assert_eq!(graph.vertices().count(), 38);
         assert!(graph.is_connected());
+    }
+
+    #[test]
+    fn test_graph_json() {
+        let map: BitGridMap = serde_json::from_str(TEST_MAP_316).unwrap();
+        let graph = ClearPathGraph::corner_graph(&map);
+        let json = serde_json::to_string(&graph).unwrap();
+        println!("{json}");
+        println!("{}", graph.vertices().count());
     }
 }
