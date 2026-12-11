@@ -88,6 +88,19 @@ impl ClearPathGraph {
             .map(|p| searcher.path_back_from(&p))
     }
 
+    pub fn num_nodes(&self) -> usize {
+        self.distances.len()
+    }
+
+    pub fn num_edges(&self) -> usize {
+        self.distances.values().map(|edges| edges.len()).sum::<usize>() / 2
+    }
+
+    pub fn max_num_edges(&self) -> usize {
+        let n = self.num_nodes();
+        n * (n - 1) / 2
+    }
+
     fn make_graph(map: &BitGridMap, vertices: Vec<GridPoint>) -> Self {
         let mut distances = HashMap::new();
         for i in 0..vertices.len() {
@@ -155,7 +168,9 @@ mod tests {
     fn test_build_graph() {
         let map: BitGridMap = serde_json::from_str(TEST_MAP_316).unwrap();
         let graph = ClearPathGraph::corner_graph(&map);
-        assert_eq!(graph.vertices().count(), 38);
+        assert_eq!(graph.num_nodes(), 38);
+        assert_eq!(graph.num_edges(), 445);
+        assert_eq!(graph.max_num_edges(), 703);
         assert!(graph.is_connected());
     }
 
