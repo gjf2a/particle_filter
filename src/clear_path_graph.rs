@@ -96,6 +96,7 @@ impl ClearPathGraph {
         let mut searcher = self.dijkstra_searcher(current);
         searcher
             .by_ref()
+            .filter(|p| self.map.all_frontier_spaces().contains(p))
             .last()
             .map(|p| searcher.path_back_from(&p))
     }
