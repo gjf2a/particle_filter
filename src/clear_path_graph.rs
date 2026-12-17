@@ -73,6 +73,14 @@ impl ClearPathGraph {
             .and_then(|cpg| cpg.shortest_frontier_path_from(current))
     }
 
+    pub fn longest_shortest_frontier_path(
+        map: &BitGridMap,
+        current: GridPoint,
+    ) -> Option<VecDeque<GridPoint>> {
+        Self::corner_current_frontier_graph(map, current)
+            .and_then(|cpg| cpg.longest_shortest_frontier_path_from(current))
+    }
+
     pub fn shortest_frontier_path_from(&self, current: GridPoint) -> Option<VecDeque<GridPoint>> {
         let mut searcher = self.dijkstra_searcher(current);
         searcher
