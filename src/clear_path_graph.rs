@@ -74,18 +74,41 @@ impl ClearPathGraph {
     }
 
     pub fn shortest_frontier_path_from(&self, current: GridPoint) -> Option<VecDeque<GridPoint>> {
-        let mut searcher = PrioritySearchIter::dijkstra(current, |s| {
+        let mut searcher = self.dijkstra_searcher(current);
+        searcher
+            .by_ref()
+            .find(|p| self.map.all_frontier_spaces().contains(p))
+            .map(|p| searcher.path_back_from(&p))
+    }
+
+    pub fn longest_shortest_frontier_path_from(
+        &self,
+        current: GridPoint,
+    ) -> Option<VecDeque<GridPoint>> {
+        let mut searcher = self.dijkstra_searcher(current);
+        searcher
+            .by_ref()
+            .last()
+            .map(|p| searcher.path_back_from(&p))
+    }
+
+    pub fn dijkstra_searcher(
+        &self,
+        current: GridPoint,
+    ) -> PrioritySearchIter<
+        OrderedFloat<f64>,
+        GridPoint,
+        impl FnMut(&GridPoint) -> Vec<(GridPoint, OrderedFloat<f64>)>,
+        impl Fn(&GridPoint) -> OrderedFloat<f64>,
+    > {
+        PrioritySearchIter::dijkstra(current, |s| {
             self.distances.get(&s).map_or(vec![], |distances| {
                 distances
                     .iter()
                     .map(|(p, c)| (*p, OrderedFloat(*c)))
                     .collect()
             })
-        });
-        searcher
-            .by_ref()
-            .find(|p| self.map.all_frontier_spaces().contains(p))
-            .map(|p| searcher.path_back_from(&p))
+        })
     }
 
     pub fn num_nodes(&self) -> usize {
@@ -93,7 +116,11 @@ impl ClearPathGraph {
     }
 
     pub fn num_edges(&self) -> usize {
-        self.distances.values().map(|edges| edges.len()).sum::<usize>() / 2
+        self.distances
+            .values()
+            .map(|edges| edges.len())
+            .sum::<usize>()
+            / 2
     }
 
     pub fn max_num_edges(&self) -> usize {
