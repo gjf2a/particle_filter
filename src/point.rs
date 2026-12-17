@@ -11,7 +11,9 @@ use itertools::Itertools;
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    angle::{Angle, Radians}, bit_grid::{ColumnMajorCoordIter, NumType, RowMajorCoordIter, span}, pt,
+    angle::{Angle, Radians},
+    bit_grid::{ColumnMajorCoordIter, NumType, RowMajorCoordIter, span},
+    pt,
 };
 
 pub type GridPoint = Point<i64, 2>;
@@ -116,8 +118,6 @@ impl<N: NumType, const S: usize> Point<N, S> {
             .collect()
     }
 }
-
-
 
 impl<N: NumType, const S: usize> From<N> for Point<N, S> {
     fn from(value: N) -> Self {
@@ -907,7 +907,7 @@ mod tests {
             (pt!(1, 2), pt!(3, 4), 0.7853981633974483),
             (pt!(3, 4), pt!(1, 2), -2.356194490192345),
             (pt!(3, 2), pt!(1, 4), 2.356194490192345),
-            (pt!(1, 4), pt!(3, 2), -0.7853981633974483)
+            (pt!(1, 4), pt!(3, 2), -0.7853981633974483),
         ];
         for (a, b, r) in pairs.iter() {
             assert_float_absolute_eq!(a.radians_from_to(b).as_f64(), *r, 0.000001);
